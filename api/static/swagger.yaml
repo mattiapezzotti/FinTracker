@@ -1,0 +1,881 @@
+openapi: 3.0.0
+info:
+  title: Users API
+  description: API per la gestione degli utenti e dei loro portafogli
+  version: 1.0.0
+
+paths:
+  /api/users:
+    get:
+      summary: Ottiene la lista degli utenti
+      tags:
+        - Utente
+      responses:
+        '200':
+          description: Lista degli utenti
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+              examples:
+                example1:
+                  value:
+                    - id: "12345"
+                      username: "mario_rossi"
+                      email: "mario@example.com"
+                      Portafogli:
+                        - id: "67890"
+                          name: "Investimenti"
+                          Transazioni:
+                          - id: "9082"
+                            asset: "BTC"
+                            valore: 1000
+    post:
+      summary: Crea un nuovo utente
+      tags:
+        - Utente
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username:
+                  type: string
+                email:
+                  type: string
+      responses:
+        '201':
+          description: Utente creato con successo
+          content:
+            application/json:
+              examples:
+                example1:
+                  value:
+                    message: "Utente creato con successo!"
+
+  /api/users/{user_id}:
+    get:
+      summary: Ottiene i dettagli di un utente
+      tags:
+        - Utente
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Dati dell'utente
+          content:
+            application/json:
+              schema:
+                type: object
+              examples:
+                example1:
+                  value:
+                    id: "12345"
+                    username: "mario_rossi"
+                    email: "mario@example.com"
+                    Portafogli:
+                      - id: "67890"
+                        name: "Investimenti"
+                        Transazioni:
+                        - asset: "BTC"
+                          value: 1000
+
+  /api/users/{user_id}/portfolios:
+    get:
+      summary: Ottiene tutti i portafogli di un utente
+      tags:
+        - Portafoglio
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Lista dei portafogli
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+              examples:
+                example1:
+                  value:
+                    - id: "67890"
+                      name: "Investimenti"
+                      Transazioni:
+                      - id: "9082"
+                        asset: "BTC"
+                        valore: 1000
+    post:
+      summary: Crea un nuovo portafoglio per l'utente
+      tags:
+        - Portafoglio
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+      responses:
+        '201':
+          description: Portafoglio creato con successo
+          content:
+            application/json:
+              examples:
+                example1:
+                  value:
+                    message: "portafoglio creato con successo!"
+
+  /api/users/{user_id}/portfolios/{portfolio_id}/transactions:
+    get:
+      summary: Ottiene tutte le transazioni di un portafoglio specifico
+      tags:
+        - Transazioni
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: portfolio_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Dettagli del portafoglio
+          content:
+            application/json:
+              schema:
+                type: object
+              examples:
+                example1:
+                  value:
+                    id: "67890"
+                    name: "Investimenti"
+                    Transazioni:
+                      - asset: "BTC"
+                        value: 1000
+        '404':
+          description: Portafoglio Non Trovato
+          content:
+            application/json:
+              schema:
+                type: object
+  /api/users/{user_id}/portfolios/{portfolio_id}/transactions/{transaction_id}:
+    delete:
+      summary: Elimina la transazione
+      tags:
+        - Transazioni
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: portfolio_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: transaction_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Transazione Eliminata
+          content:
+            application/json:
+              schema:
+                type: object
+                  
+  /api/users/{user_id}/portfolios/{portfolio_id}:
+    get:
+      summary: Ottiene i dettagli di un portafoglio specifico
+      tags:
+        - Portafoglio
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: portfolio_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Dettagli del portafoglio
+          content:
+            application/json:
+              schema:
+                type: object
+              examples:
+                example1:
+                  value:
+                    id: "67890"
+                    name: "Investimenti"
+                    Transazioni:
+                      - asset: "BTC"
+                        value: 1000
+
+    delete:
+      summary: Elimina un portafoglio specifico
+      description: Elimina un portafoglio e tutte le transazioni associate.
+      tags:
+        - Portafoglio
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: ID dell'utente
+        - name: portfolio_id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: ID del portafoglio da eliminare
+        - name: Authorization
+          in: header
+          description: Token JWT utilizzato per l'autenticazione dell'utente. Deve essere nel formato `Bearer <token>`.
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Portafoglio eliminato con successo
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Portafoglio eliminato con successo"
+        '401':
+          description: Autenticazione richiesta o token non valido
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Autenticazione richiesta"
+        '403':
+          description: L'utente non ha il permesso di eliminare questo portafoglio
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Non hai il permesso di eliminare questo portafoglio"
+        '404':
+          description: Portafoglio o utente non trovato
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  portfolio:
+                    type: string
+                    example: "Portafoglio non trovato"
+ 
+  /api/auth/uid:
+    get:
+      summary: Ottieni l'UID dell'utente autenticato
+      description: Estrae l'UID dell'utente dal token JWT fornito nell'intestazione Authorization.
+      operationId: decodeUid
+      tags:
+        - Autenticazione
+      parameters:
+        - name: Authorization
+          in: header
+          description: Token JWT utilizzato per l'autenticazione dell'utente. Deve essere nel formato `Bearer <token>`.
+          required: true
+          type: string
+      responses:
+        200:
+          description: UID dell'utente recuperato con successo.
+          schema:
+            type: object
+            properties:
+              uid:
+                type: string
+                example: "1234567890abcdef"
+        401: 
+          description: L'utente non ha il permesso di accedere alla risorsa, ad esempio se il token non è presente o non valido.
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+                example: "Non hai il permesso di accedere a questa risorsa"
+
+  /api/users/{user_id}/transactions:
+    get:
+      summary: Ottiene tutte le transazioni dell'utente
+      description: Recupera tutte le transazioni di tutti i portafogli dell'utente, con supporto per filtri.
+      tags:
+        - Transazioni
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: ID dell'utente
+        - name: portfolioId
+          in: query
+          required: false
+          schema:
+            type: string
+          description: filtra per ID del portafoglio
+        - name: asset
+          in: query
+          required: false
+          schema:
+            type: string
+          description: filtra per tipo di asset (es. BTC, ETH)
+        - name: dateFrom
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+          description: data di inizio filtro (formato YYYY-MM-DD)
+        - name: dateTo
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+          description: data di fine filtro (formato YYYY-MM-DD)
+        - name: valueMin
+          in: query
+          required: false
+          schema:
+            type: number
+          description: valore minimo delle transazioni
+        - name: valueMax
+          in: query
+          required: false
+          schema:
+            type: number
+          description: Valore massimo delle transazioni
+      responses:
+        '200':
+          description: lista delle transazioni
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                      example: "t12345"
+                      description: ID della transazione
+                    portfolioId:
+                      type: string
+                      example: "p67890"
+                      description: ID del portafoglio a cui appartiene la transazione
+                    portfolioName:
+                      type: string
+                      example: "Bitcoin"
+                      description: nome del portafoglio
+                    asset:
+                      type: string
+                      example: "BTC"
+                      description: tipo di asset
+                    value:
+                      type: number
+                      example: 1000.50
+                      description: valore della transazione
+                    timestamp:
+                      type: string
+                      format: date-time
+                      example: "2025-01-15T14:30:00Z"
+                      description: Data e ora della transazione
+        '404':
+          description: utente non trovato
+          content:
+            application/json:
+              examples:
+                example1:
+                  value:
+                    nomeUtente: "Utente non trovato" 
+  /api/auth/change-password:
+      post:
+        summary: Cambio password per utente autenticato
+        description: Consente a un utente autenticato di cambiare la propria password
+        tags:
+          - Autenticazione
+        parameters:
+          - name: Authorization
+            in: header
+            description: Token JWT utilizzato per l'autenticazione dell'utente. Deve essere nel formato `Bearer <token>`.
+            required: true
+            schema:
+              type: string
+        requestBody:
+          required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  newPassword:
+                    type: string
+                    format: password
+                    description: Nuova password scelta dall'utente
+                    example: "NuovaPassword456"
+                required:
+                  - newPassword
+        responses:
+          '200':
+            description: Password aggiornata con successo
+            content:
+              application/json:
+                schema:
+                  type: object
+                  properties:
+                    message:
+                      type: string
+                      example: "Password aggiornata con successo"
+          '400': 
+            description: Richiesta non valida o password non conforme ai requisiti o account Google
+            content:
+              application/json:
+                schema:
+                  type: object
+                  properties:
+                    error:
+                      type: string
+                      example: "Impossibile modificare la password di un account Google"
+                    password:
+                      type: string
+                      example: "La password deve contenere almeno una lettera maiuscola"
+          '401':
+            description: Autenticazione fallita
+            content:
+              application/json:
+                schema:
+                  type: object
+                  properties:
+                    error:
+                      type: string
+                      example: "Autenticazione richiesta"
+          '500':
+            description: Errore del server
+            content:
+              application/json:
+                schema:
+                  type: object
+                  properties:
+                    error:
+                      type: string
+                      example: "Errore nel cambio password"       
+  /api/auth/reset-password:
+      post:
+        summary: Reset della password
+        description: Reindirizza l'utente al link di reset password inviato via email.
+        tags:
+          - Autenticazione
+        requestBody:
+          required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  email:
+                    type: string
+                    description: Email dell'utente che ha richiesto il reset della password
+                    example: "utente@esempio.com"
+                required:
+                  - email
+        responses:
+          '200':
+            description: Istruzioni fornite all'utente
+            content:
+              application/json:
+                schema:
+                  type: object
+                  properties:
+                    message:
+                      type: string
+                      example: "Segui il link ricevuto via email per completare il reset della password"
+          '400':
+            description: Email non valida o non fornita
+            content:
+              application/json:
+                schema:
+                  type: object
+                  properties:
+                    error:
+                      type: string
+                      example: "Email non valida"
+          '500':
+            description: Errore interno del server
+            content:
+              application/json:
+                schema:
+                  type: object
+                  properties:
+                    error:
+                      type: string
+                      example: "Errore nell'invio dell'email di reset" 
+  /api/asset/{nome}:
+
+  /api/asset/getRealValueMultipleAsset:
+    post:
+      tags:
+            - Asset
+      summary: Recupera i prezzi di chiusura piu' recenti per una lista di asset (ticker)
+      description: |
+        Recupera i prezzi di chiusura più recenti per una lista di asset (ticker) da Yahoo Finance.
+
+        **Corpo JSON:**
+        ```json
+        {
+          "assets": ["AAPL", "GOOGL", "MSFT"]
+        }
+        ```
+
+        **Risposta:**
+        ```json
+        {
+          "AAPL": 123.45,
+          "GOOGL": 2845.67,
+          "MSFT": 310.22
+        }
+        ```
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                assets:
+                  type: array
+                  items:
+                    type: string
+                  example: ["AAPL", "GOOGL", "MSFT"]
+              required:
+                - assets
+      responses:
+        '200':
+          description: Prezzi restituiti correttamente.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: number
+        '400':
+          description: Parametri mancanti o malformati.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+        '500':
+          description: Errore interno del server.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: string
+    
+  /api/asset/{nome}:
+    get:
+      tags:
+        - Asset
+      summary: Recupera i valori finanziari di un asset da Yahoo Finance
+      description: |
+        Riceve il simbolo dell'asset come parametro di percorso.
+        Utilizza la funzione getValueFromYahoo per ottenere dati di mercato (close, high, low, open, volume).
+        Formatta i valori monetari con il simbolo "$" e due decimali.
+      parameters:
+        - in: path
+          name: nome
+          required: true
+          schema:
+            type: string
+            example: BTC
+          description: Simbolo dell'asset da cercare (es. "BTC", "ETH")
+      responses:
+        '200':
+          description: Valori dell'asset formattati
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  close:
+                    type: string
+                    example: "$123.45"
+                    description: Prezzo di chiusura
+                  high:
+                    type: string
+                    example: "$130.00"
+                    description: Prezzo massimo
+                  low:
+                    type: string
+                    example: "$120.00"
+                    description: Prezzo minimo
+                  open:
+                    type: string
+                    example: "$125.00"
+                    description: Prezzo di apertura
+                  volume:
+                    type: integer
+                    example: 1234567
+                    description: Volume di scambi
+        '400':
+          description: Parametro mancante o non valido nella richiesta
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Parametro 'nome' mancante"
+        '404':
+          description: Nessun dato trovato per l'asset richiesto
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Nessun dato trovato per BTC"
+        '500':
+          description: Errore interno al server
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Errore interno al server"
+                  details:
+                    type: string
+                    example: "Dettagli dell'errore" 
+
+  /api/asset/top-assets:
+    get:
+      summary: Restituisce la lista dei top asset piu' capitalizzati al mondo
+      tags:
+        - Asset
+      responses:
+        '200':
+          description: Lista dei top asset
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    nome:
+                      type: string
+                      description: Nome dell'asset
+                    capitalizzazione:
+                      type: string
+                      description: Capitalizzazione di mercato dell'asset
+        '500':
+          description: Errore nel recupero dati
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: string
+
+  /api/auth/delete-account:
+    post:
+      summary: Eliminazione account utente
+      description: Consente a un utente autenticato di eliminare definitivamente il proprio account e tutti i dati associati
+      tags:
+        - Autenticazione
+      parameters:
+        - name: Authorization
+          in: header
+          description: Token JWT utilizzato per l'autenticazione dell'utente. Deve essere nel formato 'Bearer <token>'.
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                password:
+                  type: string
+                  format: password
+                  description: Password dell'utente per confermare l'eliminazione
+                  example: "Password123"
+              required:
+                - password
+      responses:
+        '200':
+          description: Account eliminato con successo
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Account eliminato con successo"
+        '400':
+          description: Richiesta non valida o password mancante o account Google
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "La password è obbligatoria per confermare l'eliminazione"
+        '401':
+          description: Autenticazione fallita o credenziali non valide
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Autenticazione richiesta"
+        '404':
+          description: Utente non trovato
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Utente non trovato"
+        '500':
+          description: Errore del server
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Errore durante l'eliminazione dell'account" 
+  /api/shared/{share_id}:
+    get:
+      summary: Ottieni dati condivisi tramite share_id
+      tags: 
+        - Share
+      parameters:
+        - in: path
+          name: share_id
+          schema:
+            type: string
+          required: true
+          description: ID della condivisione
+      responses:
+        '200':
+          description: Dati condivisi trovati
+          content:
+            application/json:
+              schema:
+                type: object
+        '404':
+          description: Dati non trovati
+    delete:
+      summary: Elimina dati condivisi tramite share_id
+      tags:
+        - Share
+      parameters:
+        - in: path
+          name: share_id
+          schema:
+            type: string
+          required: true
+          description: ID della condivisione
+      responses:
+        '200':
+          description: Dati condivisi eliminati
+        '404':
+          description: Dati non trovati
+
+  /api/shared/:
+    post:
+      summary: Crea nuovi dati condivisi
+      tags: 
+        - Share
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                userID:
+                  type: string
+                  description: ID dell'utente proprietario
+                portfolioID:
+                  type: string
+                  description: ID del portafoglio
+                shareID:
+                  type: string
+                  description: ID della condivisione
+      responses:
+        '200':
+          description: Dati condivisi creati
+        '400':
+          description: Richiesta non valida

@@ -1,0 +1,17 @@
+bcrypt
+cryptography
+DateTime
+email_validator
+firebase
+firebase-admin
+flask-cors
+flask-swagger-ui
+googletrans
+grpcio-status
+h2
+pip
+pytest
+PyYAML
+yfinance
+beautifulsoup4
+flake8

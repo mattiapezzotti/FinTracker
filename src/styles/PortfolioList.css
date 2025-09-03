@@ -1,0 +1,28 @@
+.row-hover:hover {
+    background-color: #f8f9fa;
+}
+
+div .table-row {
+    border-bottom: 1px solid;
+}
+
+/* Stili per il pulsante Elimina */
+.portfolio-row-container {
+    position: relative;
+}
+
+.portfolio-row-container .delete-btn {
+    opacity: 0.7;
+    transition: opacity 0.2s ease-in-out;
+}
+
+.portfolio-row-container:hover .delete-btn {
+    opacity: 1;
+}
+
+/* Previene il clic sul link quando si clicca sul pulsante elimina */
+.portfolio-row-container .delete-btn:focus,
+.portfolio-row-container .delete-btn:active {
+    outline: none;
+    box-shadow: none;
+}

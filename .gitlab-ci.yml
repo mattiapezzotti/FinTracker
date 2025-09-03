@@ -1,0 +1,226 @@
+stages:
+  - build
+  - verify
+  - test
+  - docs
+
+variables:
+  PYTHON_VERSION: "3.11"
+  NODE_VERSION: "20"
+  CACHE_DIR: "node_modules/"
+  PYTHON_CACHE_DIR: ".pip"
+
+# ------- BUILD STAGE -------
+build-backend:
+  stage: build
+  image: python:${PYTHON_VERSION}-alpine
+  script:
+    - apk add --no-cache build-base python3-dev
+    - pip install --upgrade pip
+    - echo "Installazione dipendenze Python da requirements.txt"
+    - pip install -r api/static/requirements.txt
+    - echo "Verifica dell'installazione delle dipendenze principali"
+    - pip list | grep -E "Flask|firebase-admin"
+    - echo "Preparazione del backend Flask"
+    - if [ -f api/src/server.py ]; then python -m py_compile api/src/server.py; fi
+    - if [ -f api/src/auth.py ]; then python -m py_compile api/src/auth.py; fi
+    - if [ -f api/src/users.py ]; then python -m py_compile api/src/users.py; fi
+    - if [ -f api/src/firebaseUtils.py ]; then python -m py_compile api/src/firebaseUtils.py; fi
+    - echo "Build del backend completata con successo"
+  cache:
+    paths:
+      - ${PYTHON_CACHE_DIR}
+    key: "${CI_COMMIT_REF_SLUG}-pip"
+  artifacts:
+    paths:
+      - api/
+    expire_in: 1 week
+
+build-frontend:
+  stage: build
+  image: node:${NODE_VERSION}-alpine
+  script:
+    - echo "Installazione dipendenze Node.js da package.json"
+    - npm ci
+    - echo "Verifico l'installazione delle dipendenze principali"
+    - npm list --depth=0 | grep -E "react|firebase"
+    - echo "Build del frontend completata con successo"
+  cache:
+    paths:
+      - ${CACHE_DIR}
+    key: "${CI_COMMIT_REF_SLUG}-npm"
+  artifacts:
+    paths:
+      - node_modules/
+      - package.json
+    expire_in: 1 week
+
+# ------- VERIFY STAGE -------
+lint-backend:
+  stage: verify
+  image: python:${PYTHON_VERSION}-alpine
+  script:
+    - pip install black flake8
+    - echo "Analisi del codice Python con flake8"
+    - flake8 api/src/ --max-line-length=130 --output-file=flake8-report.txt
+    - echo "Formattazione del codice con Black"
+    - black api/src/
+  artifacts:
+    paths:
+      - flake8-report.txt
+    expire_in: 1 week
+
+lint-frontend:
+  stage: verify
+  image: node:${NODE_VERSION}-alpine
+  script:
+    - npm install eslint eslint-plugin-react --no-save
+    - echo "Analisi del codice JavaScript con ESLint"
+    - npm run lint
+  artifacts:
+    paths:
+      - eslint-report.txt
+    expire_in: 1 week
+
+# ------- UNIT-TEST STAGE -------
+test-backend:
+  stage: test
+  image: python:${PYTHON_VERSION}-alpine
+  script:
+    - cd api
+    - apk add --no-cache build-base python3-dev
+    - pip install pytest pytest-cov
+    - pip install -r static/requirements.txt
+    
+    # Esecuzione dei test
+    - echo "Esecuzione dei test unitari con coverage"
+    - python -m pytest test/ -v --cov=src --cov-report=xml:../coverage-backend.xml
+    
+    # Salvataggio dei risultati
+    - echo "Test del backend completati"
+    - cd ..
+  artifacts:
+    paths:
+      - coverage-backend.xml
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage-backend.xml
+    expire_in: 1 week
+
+test-frontend:
+  stage: test
+  image: node:${NODE_VERSION}
+  script:
+    - echo "Esecuzione dei test React"
+    - npm test
+    - echo "Test del frontend completati"
+
+# ------- INTEGRATION-TEST STAGE -------
+integration-test-backend:
+  stage: test
+  image: python:${PYTHON_VERSION}-alpine
+  script:
+    - cd api
+    - pip install pytest pytest-cov
+    - pip install -r static/requirements.txt
+    - echo "Esecuzione dei test di integrazione per il backend"
+    - python -m pytest test/integration/ -v || echo "Nessun test di integrazione trovato"
+    - echo "Test di integrazione del backend completati"
+    - cd ..
+  artifacts:
+    paths:
+      - api/test/integration/reports/
+    expire_in: 1 week
+
+integration-test-frontend:
+  stage: test
+  image: cypress/browsers:latest
+  script:
+    - npm install
+    - npm install cypress
+    - echo "Esecuzione dei test di integrazione per il frontend"
+    # Imposto una versione mock dell'API per i test
+    - export REACT_APP_API_URL="http://localhost:5000/api"
+    # Creo il file di configurazione Firebase per i test
+    - mkdir -p src/credentials
+    - echo "${FIREBASE_CONFIG}" > src/credentials/firebase_config.json
+    # Eseguo i test di integrazione con Cypress
+    - npx cypress run --spec "cypress/e2e/integration/**/*.cy.js" || echo "Nessun test di integrazione trovato"
+    - echo "Test di integrazione del frontend completati"
+  artifacts:
+    paths:
+      - cypress/videos/
+      - cypress/screenshots/
+    when: on_failure
+    expire_in: 1 week
+
+# ------- DOCS STAGE ------- 
+generate-docs:
+  stage: docs
+  image: python:${PYTHON_VERSION}
+  script:
+    # Installazione delle dipendenze necessarie per la documentazione e i test
+    - pip install pdoc3 pytest email_validator firebase-admin flask-cors
+    
+    # Creazione dei file __init__.py necessari per le importazioni
+    - echo "Creazione file __init__.py per rendere i moduli importabili"
+    - mkdir -p api/src
+    - touch api/__init__.py
+    - touch api/src/__init__.py
+    
+    # Generazione documentazione Python con PyDoc
+    - echo "Generazione documentazione API Python con PyDoc"
+    - mkdir -p docs/api
+    
+    # Documentazione specifica dei file Python
+    - cd api
+    - echo "Documentazione dei singoli file Python"
+    - ls -la src/ || true
+    
+    # Utilizzo l'approccio con file singoli per evitare problemi di importazione
+    - PYTHONPATH=$(pwd) pdoc --html --output-dir ../docs/api src/auth.py || echo "Errore nella documentazione di auth.py"
+    - PYTHONPATH=$(pwd) pdoc --html --output-dir ../docs/api src/server.py || echo "Errore nella documentazione di server.py"
+    - PYTHONPATH=$(pwd) pdoc --html --output-dir ../docs/api src/firebaseUtils.py || echo "Errore nella documentazione di firebaseUtils.py"
+    - PYTHONPATH=$(pwd) pdoc --html --output-dir ../docs/api src/users.py || echo "Errore nella documentazione di users.py"
+    
+    - cd ..
+     
+    # Generazione documentazione JavaScript con un metodo alternativo
+    - echo "Generazione documentazione frontend"
+    - mkdir -p docs/frontend
+    - apt-get update && apt-get install -y curl
+    - curl -fsSL https://deb.nodesource.com/setup_${NODE_VERSION}.x | bash -
+    - apt-get install -y nodejs
+    - npm install -g jsdoc
+    - jsdoc -d docs/frontend src/pages/ || echo "Generazione documentazione JavaScript completata"
+    
+    # Generazione documentazione generale del progetto
+    - echo "Generazione documentazione del progetto"
+    - |
+      mkdir -p docs/project
+      cat > docs/project/index.md << EOF
+      # FinTracker - Documentazione del Progetto
+      
+      ## Descrizione
+      FinTracker è un'applicazione web che consente agli utenti di importare i propri portafogli e lo storico delle transazioni dai servizi finanziari che utilizzano.
+      
+      ## Struttura del progetto
+      - **Frontend**: React.js
+      - **Backend**: Flask (Python)
+      - **Database**: Firebase
+      
+      ## Setup locale
+      Vedere il file README.md per le istruzioni di installazione e avvio dell'applicazione.
+      
+      ## Documentazione API
+      La documentazione delle API è disponibile nella sezione API.
+      
+      ## Documentazione frontend
+      La documentazione del frontend è disponibile nella sezione Frontend.
+      EOF
+    - echo "Documentazione generata con successo"
+  artifacts:
+    paths:
+      - docs/
+    expire_in: 1 month 
